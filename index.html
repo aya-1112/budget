@@ -1,0 +1,504 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>予算づくりノート</title>
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#b8f5d0">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=Noto+Sans+JP:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: 落ち着いた道具。毎日の記録は数秒、月の予算決めは3分で
+   IDEA: 封筒分けの家計ノート＋目的別の貯金箱
+   PICTURE: ミント色の帯に「今いちばん大事な数字」を大きく。記録タブは今月の残り、予算タブは予算後の残り
+   COLOUR and TYPE: 白黒＋ミント #b8f5d0、超過は赤。数字はSpace Grotesk、本文はNoto Sans JP
+   LAYOUT: スマホ1カラム、下に5つのタブ。600px以上では中央寄せ */
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0d0d0d);--ink:light-dark(#111,#f2f2f2);--sub:light-dark(#666,#a0a0a0);--line:light-dark(#e6e6e6,#262626);--card:light-dark(#f6f6f4,#171717);--mint:#b8f5d0;--mintink:light-dark(#0b3d24,#b8f5d0);--field:light-dark(#b8f5d0,#10261a);--red:light-dark(#c62828,#ff8a80);--grn:#2bb673}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 "Noto Sans JP",system-ui,sans-serif;overflow-x:clip;padding-bottom:84px}
+.num{font-family:"Space Grotesk","Noto Sans JP",sans-serif;font-variant-numeric:tabular-nums;white-space:nowrap}
+.wrap{max-width:640px;margin:0 auto;padding:0 16px}
+header.top{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:14px 16px 6px;max-width:640px;margin:0 auto}
+h1{font-size:18px;margin:0}
+h2{font-size:20px;margin:28px 0 10px;line-height:1.3}
+.status{font-size:13px;color:var(--sub)}
+.hero{background:var(--field);color:var(--mintink)}
+.hero .wrap{padding-top:18px;padding-bottom:22px}
+.mbar{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.mbar b{font-size:20px}
+.ib{width:44px;height:44px;border-radius:50%;border:1.5px solid currentColor;background:transparent;color:inherit;font-size:18px;cursor:pointer;flex:none}
+.big{font-size:clamp(40px,12vw,56px);font-weight:700;line-height:1.05;margin:12px 0 4px}
+.neg{color:var(--red)!important}
+.hsub{font-size:14px}
+.hgrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:14px}
+.hgrid div{border-top:1.5px solid currentColor;padding-top:6px;font-size:13px}
+.hgrid .num{display:block;font-size:17px;font-weight:700}
+.inc{display:flex;align-items:center;gap:8px;margin-top:12px;font-size:14px;flex-wrap:wrap}
+.inc input{width:9em;background:light-dark(#fff,#0d0d0d)}
+input,select,textarea{font:16px "Noto Sans JP",sans-serif;padding:10px 12px;border:1.5px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink);min-height:44px;width:100%}
+input[type=checkbox]{width:22px;min-height:22px;height:22px;accent-color:var(--grn)}
+:focus-visible{outline:3px solid var(--grn);outline-offset:2px}
+.money{text-align:right;font-family:"Space Grotesk",sans-serif}
+.btn{min-height:44px;padding:0 16px;border-radius:22px;border:1.5px solid var(--ink);background:var(--ink);color:var(--bg);font:500 15px "Noto Sans JP",sans-serif;cursor:pointer}
+.btn.ghost{background:transparent;color:var(--ink)}
+.btn.sm{min-height:36px;padding:0 12px;font-size:13px;border-radius:18px}
+.btn:disabled{opacity:.4}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.tips{list-style:none;padding:0;margin:14px 0 0}
+.tips li{padding:10px 12px;border-left:3px solid var(--ink);background:var(--card);margin-bottom:6px;font-size:14px;border-radius:0 8px 8px 0}
+.tips li.warn{border-color:var(--red)}.tips li.good{border-color:var(--grn)}
+.cat{padding:14px 0;border-bottom:1px solid var(--line)}
+.cat .h{display:grid;grid-template-columns:minmax(0,1fr) 8.5em;gap:10px;align-items:center}
+.name{font-weight:700}
+.why{font-size:13px;color:var(--sub);margin-top:4px}
+.meter{height:6px;background:var(--line);border-radius:3px;margin-top:8px;position:relative;overflow:hidden}
+.meter i{position:absolute;inset:0 auto 0 0;background:var(--grn);border-radius:3px}
+.meter i.over{background:var(--red)}
+.chip{display:inline-block;font-size:12px;padding:1px 8px;border-radius:10px;background:var(--card);border:1px solid var(--line);margin-left:6px;font-weight:500}
+.card{background:var(--card);border-radius:14px;padding:14px;margin-bottom:10px}
+.item{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 10px;padding:12px 0;border-bottom:1px solid var(--line);align-items:center}
+.item .meta{font-size:13px;color:var(--sub);grid-column:1/-1}
+.item.done .t{text-decoration:line-through;color:var(--sub)}
+.form{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.full{grid-column:1/-1}
+label.l{font-size:13px;color:var(--sub);display:block;margin-bottom:2px}
+.seg{display:flex;border:1.5px solid var(--ink);border-radius:22px;overflow:hidden}
+.seg button{flex:1;min-height:40px;border:0;background:transparent;color:var(--ink);font:500 14px "Noto Sans JP",sans-serif;cursor:pointer}
+.seg button.on{background:var(--ink);color:var(--bg)}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chips button{min-height:40px;padding:0 14px;border-radius:20px;border:1.5px solid var(--line);background:var(--bg);color:var(--ink);font:500 14px "Noto Sans JP",sans-serif;cursor:pointer}
+.chips button.on{border-color:var(--ink);background:var(--ink);color:var(--bg)}
+.amt{font-size:32px;font-family:"Space Grotesk",sans-serif;text-align:right;min-height:60px}
+.day{font-size:13px;color:var(--sub);margin-top:14px;display:flex;justify-content:space-between}
+.empty{color:var(--sub);font-size:14px;padding:12px 0}
+.banner{background:var(--ink);color:var(--bg);font-size:13px;padding:8px 16px;text-align:center}
+.banner button{margin-left:8px;background:var(--mint);color:#0b3d24;border:0;border-radius:14px;padding:4px 10px;font:500 13px "Noto Sans JP",sans-serif;cursor:pointer}
+nav.tabs{position:fixed;left:0;right:0;bottom:0;background:var(--bg);border-top:1px solid var(--line);display:grid;grid-template-columns:repeat(4,1fr);z-index:5;padding-bottom:env(safe-area-inset-bottom)}
+nav.tabs a{display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:60px;color:var(--sub);text-decoration:none;font-size:11px;gap:2px}
+nav.tabs a.on{color:var(--ink);font-weight:700}
+nav.tabs svg{width:22px;height:22px}
+.ai{white-space:pre-wrap;font-size:15px;line-height:1.75}
+.toast{position:fixed;left:50%;bottom:90px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:8px 16px;border-radius:20px;font-size:14px;opacity:0;transition:opacity .2s;pointer-events:none;z-index:9}
+.toast.on{opacity:1}
+@media(prefers-reduced-motion:reduce){.toast{transition:none}}
+.hide{display:none!important}
+.cal{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:3px}
+.cal .wd{text-align:center;font-size:12px;color:var(--sub)}
+.cal button{min-height:58px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);padding:4px 2px;display:flex;flex-direction:column;align-items:center;gap:1px;cursor:pointer;font:inherit}
+.cal button b{font-size:13px;font-weight:500}
+.cal button .num{font-size:10px;line-height:1.2}
+.cal button i{height:6px;display:flex;gap:2px}
+.cal button.today b{text-decoration:underline 2px var(--grn);text-underline-offset:3px}
+.cal button.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.dot{display:inline-block;width:6px;height:6px;border-radius:50%;vertical-align:middle}
+.dot.pt{background:#e0a800}.dot.in{background:var(--grn)}
+.pt{color:light-dark(#8a6500,#ffd54f)}
+.chip.pay-point{background:light-dark(#fff4cc,#3a2f00);border-color:light-dark(#f0d670,#6b5600)}
+.chip.pay-card{background:light-dark(#e8eefc,#14213d)}
+.tipnote{font-size:13px;background:light-dark(#fff4cc,#3a2f00);padding:8px 10px;border-radius:8px;margin:6px 0 0}
+.chips button.sub{min-height:36px;font-size:13px;border-style:dashed}.chips button.sub.on{border-style:solid}
+.pays{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:14px;margin-top:10px}
+</style>
+</head>
+<body>
+<div id="banner"></div>
+<header class="top"><h1>予算づくりノート</h1><span class="status" id="status">読み込み中…</span></header>
+<main id="view"></main>
+<nav class="tabs">
+  <a href="#log" data-t="log"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 5v14M5 12h14"/></svg>記録</a>
+  <a href="#budget" data-t="budget"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="6" width="18" height="13" rx="2"/><path d="M3 10h18M7 15h4"/></svg>予算</a>
+  <a href="#plans" data-t="plans"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M5 9h14v10H5zM8 9V7a4 4 0 0 1 8 0v2M12 13v2"/></svg>予定・貯金</a>
+  <a href="#sum" data-t="sum"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>集計</a>
+</nav>
+<div class="toast" id="toast"></div>
+<script>
+{
+const DEF_CATS=["食費","日用品","交通費","交際費","趣味・娯楽","衣服・美容","通信費","住居・光熱費","その他"];
+const blank=()=>({pointFree:true,subs:{},cats:[...DEF_CATS],fixed:{},records:{},plans:[],budgets:{},goal:0,boxes:[]});
+let S=blank(),TX={},demo=false,dirty=false,dirtyM=new Set(),aiState="wait";
+let ref=null,txCol=null,saving=false,again=false,timer=null;
+const $=s=>document.querySelector(s);
+const esc=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const yen=n=>(n<0?"−":"")+"¥"+Math.abs(Math.round(n||0)).toLocaleString("ja-JP");
+const pn=v=>{const n=parseInt(String(v).replace(/[^\d]/g,""),10);return isNaN(n)?0:n};
+const pad=n=>String(n).padStart(2,"0");
+const ym=d=>d.getFullYear()+"-"+pad(d.getMonth()+1);
+const addM=(m,k)=>{const[y,mo]=m.split("-").map(Number);return ym(new Date(y,mo-1+k,1))};
+const diffM=(a,b)=>{const[y1,m1]=a.split("-").map(Number),[y2,m2]=b.split("-").map(Number);return(y2-y1)*12+m2-m1};
+const lab=m=>{if(!m)return"時期未定";const[y,mo]=m.split("-");return y+"年"+Number(mo)+"月"};
+const lab2=m=>m?Number(m.split("-")[1])+"月":"";
+const dlab=d=>{const[y,m,dd]=d.split("-").map(Number);return m+"/"+dd+"（"+"日月火水木金土"[new Date(y,m-1,dd).getDay()]+"）"};
+const ceil500=n=>Math.ceil(n/500)*500,ceil100=n=>Math.ceil(n/100)*100;
+const TODAY=new Date(),NOW=ym(TODAY),TODAYS=NOW+"-"+pad(TODAY.getDate());
+const sumv=o=>Object.values(o||{}).reduce((a,b)=>a+(+b||0),0);
+let bm=addM(NOW,1),sm=addM(NOW,-1),lm=NOW,pkind="plan",ltype="out",lcat=null,ldate=TODAYS,lpay="cash",lsub="",lday=null,mergeAsk=null,sq="",spay="all";
+const toast=t=>{const e=$("#toast");e.textContent=t;e.classList.add("on");clearTimeout(e._t);e._t=setTimeout(()=>e.classList.remove("on"),1800)};
+
+/* ---------- 実績（記録 or 手入力） ---------- */
+function actual(m){
+  const t=TX[m];
+  if(t&&t.length){const sp={};let inc=0,pts=0,gross=0;t.forEach(x=>{if(x.t==="in"){inc+=x.a;return}gross+=x.a;if(x.p==="point"){pts+=x.a;if(S.pointFree)return}sp[x.c]=(sp[x.c]||0)+x.a});return{income:inc,spend:sp,pts,gross,src:"tx"}}
+  const r=S.records[m];return r?{income:r.income||0,spend:r.spend||{},src:"manual"}:null;
+}
+const dataMonths=()=>[...new Set([...Object.keys(S.records),...Object.keys(TX).filter(k=>TX[k].length)])].sort();
+const complete=k=>k<NOW||(k===NOW&&TODAY.getDate()>=25);
+const hist=m=>dataMonths().filter(k=>k<m&&complete(k)).reverse().slice(0,3);
+
+/* ---------- 計算 ---------- */
+const planSum=(m,c)=>S.plans.filter(p=>p.month===m&&p.cat===c).reduce((a,p)=>a+p.amount,0);
+function incomeEst(m){
+  const b=S.budgets[m];if(b&&b.income!=null)return b.income;
+  const h=hist(m);if(!h.length)return 0;
+  return Math.round(h.reduce((a,k)=>a+actual(k).income,0)/h.length);
+}
+function suggest(m){
+  const h=hist(m),lyA=actual(addM(m,-12));
+  return S.cats.map(c=>{
+    const items=S.plans.filter(p=>p.month===m&&p.cat===c),pl=items.reduce((a,p)=>a+p.amount,0);
+    const vals=h.map(k=>Math.max(0,(actual(k).spend[c]||0)-planSum(k,c)));
+    const avg=vals.length?vals.reduce((a,b)=>a+b,0)/vals.length:0;
+    const last=h.length?(actual(h[0]).spend[c]||0):null;
+    if(S.fixed[c]!=null)return{c,fixed:true,avg,lyv:null,base:S.fixed[c],seasonal:false,items,pl,sug:S.fixed[c]+pl,last,n:h.length};
+    const lyv=lyA?Math.max(0,(lyA.spend[c]||0)-planSum(addM(m,-12),c)):null;
+    let base=avg,seasonal=false;
+    if(lyv!=null&&h.length&&lyv>avg*1.2&&lyv-avg>=1000){base=(avg+lyv)/2;seasonal=true}
+    const b=h.length?ceil500(base):0;
+    return{c,fixed:false,avg,lyv,base:b,seasonal,items,pl,sug:b+pl,last,n:h.length};
+  });
+}
+function alloc(m){const b=S.budgets[m]?.alloc||{};return suggest(m).map(s=>({...s,val:b[s.c]!=null?b[s.c]:s.sug,edited:b[s.c]!=null&&b[s.c]!==s.sug}))}
+const budgetTotal=m=>alloc(m).reduce((a,x)=>a+x.val,0);
+/* 貯金Box */
+const boxDueM=b=>b.due.slice(0,7);
+const boxLeft=b=>Math.max(0,b.target-b.saved);
+const boxMonths=b=>Math.max(1,diffM(NOW,boxDueM(b))+1);
+const boxNeed=b=>boxLeft(b)?ceil100(boxLeft(b)/boxMonths(b)):0;
+const boxNeedIn=m=>S.boxes.filter(b=>m>=NOW&&m<=boxDueM(b)&&boxDueM(b)>=NOW).reduce((a,b)=>a+boxNeed(b),0);
+const saveWant=m=>(S.goal||0)+boxNeedIn(m);
+function avgFree(n=6){let s=0;for(let i=0;i<n;i++){const m=addM(NOW,i);s+=incomeEst(m)-budgetTotal(m)}return s/n}
+function boxJudge(){
+  const res={};let avail=avgFree()-(S.goal||0);
+  [...S.boxes].sort((a,b)=>a.due<b.due?-1:1).forEach(b=>{
+    const left=boxLeft(b),n=boxMonths(b),need=boxNeed(b);
+    if(!left){res[b.id]={k:"good",t:"目標達成！"};return}
+    if(boxDueM(b)<NOW){res[b.id]={k:"warn",t:`期限を過ぎています（あと${yen(left)}）`};return}
+    if(avail>=need){res[b.id]={k:"good",t:`間に合います。毎月${yen(need)}を入れればOK（余裕 ${yen(avail-need)}/月）`};avail-=need;return}
+    const can=Math.max(0,avail),short=ceil100((need-can)*n);
+    const nm=can>0?Math.ceil(left/can):Infinity;
+    res[b.id]={k:"warn",t:`このままだと期限までに約${yen(short)}足りません。毎月あと${yen(need-can)}予算を削るか、`+(nm<120?`期限を${lab(addM(NOW,nm-1))}まで延ばせば無理なく貯まります。`:`支出を見直す必要があります。`)};
+    avail=0;
+  });
+  return res;
+}
+function wishForecast(){
+  const queue=S.plans.filter(p=>p.kind==="wish"&&!p.month&&!p.done).sort((a,b)=>(b.prio-a.prio)||(a.amount-b.amount));
+  const out={},start=bm<NOW?NOW:bm,frees=[];let pool=0;
+  for(let i=0;i<36&&queue.length;i++){
+    const m=addM(start,i),free=incomeEst(m)-budgetTotal(m)-saveWant(m);frees.push(free);pool+=Math.max(0,free);
+    while(queue.length&&pool>=queue[0].amount){pool-=queue[0].amount;out[queue.shift().id]=m}
+  }
+  return{out,avg:frees.length?frees.reduce((a,b)=>a+b,0)/frees.length:0};
+}
+function tips(m,rows,inc,total){
+  const t=[],prev=addM(m,-1),pb=S.budgets[prev]?.alloc,pa=actual(prev);
+  if(!rows[0]?.n)t.push(["","記録や集計タブに過去の支出が入ると、平均から提案額を出せます。"]);
+  if(pb&&pa&&complete(prev))S.cats.forEach(c=>{const d=(pa.spend[c]||0)-(pb[c]||0);if(pb[c]&&d>0)t.push(["warn",`${lab2(prev)}は${c}が予算より${yen(d)}オーバー。今回は少し多めにするか、使い方を見直すか決めておきましょう。`])});
+  rows.forEach(r=>{
+    if(r.seasonal)t.push(["",`${r.c}：去年の${lab2(m)}は${yen(r.lyv)}と多めでした。季節要因を考えて平均より上乗せしています。`]);
+    if(!r.fixed&&r.n>=2&&r.last!=null&&r.avg>0&&r.last>r.avg*1.15&&r.last-r.avg>=2000)t.push(["",`${r.c}：先月は${yen(r.last)}で平均より増えています。一時的な出費かどうか確認を。`]);
+  });
+  const big=S.plans.filter(p=>p.month===m).sort((a,b)=>b.amount-a.amount)[0];
+  if(big&&inc&&big.amount>=inc*0.1)t.push(["",`${big.name}（${yen(big.amount)}）が大きめの出費です。前の月から少しずつ取り分けておくと楽になります。`]);
+  const left=inc-total,want=saveWant(m);
+  if(inc&&left<0)t.push(["warn",`予算が収入を${yen(-left)}上回っています。予定の時期をずらすか、変動費を削れないか見てみましょう。`]);
+  else if(inc&&want&&left<want)t.push(["warn",`貯金したい額 ${yen(want)} まであと${yen(want-left)}足りません。変動費のどれかを少し下げると届きます。`]);
+  else if(inc&&want)t.push(["good",`貯金 ${yen(want)} を確保しても ${yen(left-want)} の余裕があります。`]);
+  return t.slice(0,5);
+}
+
+/* ---------- 画面：記録 ---------- */
+const PAY={cash:"現金",card:"カード",point:"ポイント"};
+const payOf=x=>x.p||"cash";
+const subsOf=c=>Array.isArray(S.subs[c])?S.subs[c]:[];
+function subChips(){const l=subsOf(lcat);if(!l.length)return"";return `<label class="l" style="margin-top:10px">${esc(lcat)}の子ジャンル</label><div class="chips">${["",...l].map(n=>`<button type="button" class="sub ${n===lsub?"on":""}" data-a="lsub" data-c="${esc(n)}">${n?esc(n):"指定なし"}</button>`).join("")}</div>`}
+function subBreak(m,c){const o={};(TX[m]||[]).forEach(x=>{if(x.t==="in"||x.c!==c||(S.pointFree&&x.p==="point"))return;const k=x.s||"指定なし";o[k]=(o[k]||0)+x.a});
+  const e=Object.entries(o);return e.length&&(subsOf(c).length||e.some(([k])=>k!=="指定なし"))?e.sort((a,b)=>b[1]-a[1]).map(([k,v])=>esc(k)+" "+yen(v)).join("・"):""}
+function txItem(x,withDate){return `<div class="item"><div class="t">${withDate?`<span class="status">${dlab(x.d)}</span> `:""}${x.t==="in"?"収入":esc(x.c)+(x.s?` <span class="status">› ${esc(x.s)}</span>`:"")}${x.t!=="in"?`<span class="chip pay-${payOf(x)}">${PAY[payOf(x)]}${payOf(x)==="point"&&S.pointFree?"・無料扱い":""}</span>`:""}${x.m?`<div class="status">${esc(x.m)}</div>`:""}</div>
+  <div class="row"><span class="num ${payOf(x)==="point"&&x.t!=="in"?"pt":""}">${x.t==="in"?"+":""}${yen(x.a)}</span><button class="btn ghost sm" data-a="txdel" data-id="${x.id}" aria-label="削除">×</button></div></div>`}
+function payBreak(list){const o={cash:0,card:0,point:0};list.forEach(x=>{if(x.t!=="in")o[payOf(x)]+=x.a});return o}
+function vLog(){
+  const rows=alloc(NOW),a=actual(NOW)||{spend:{},income:0,pts:0,gross:0},spent=sumv(a.spend),bud=rows.reduce((s,r)=>s+r.val,0);
+  if(!lcat||!S.cats.includes(lcat))lcat=S.cats[0];
+  const list=TX[lm]||[],[y,mo]=lm.split("-").map(Number),first=new Date(y,mo-1,1).getDay(),dim=new Date(y,mo,0).getDate();
+  if(!lday||lday.slice(0,7)!==lm)lday=lm===NOW?TODAYS:lm+"-01";
+  const dayTot=d=>list.filter(x=>x.d===d&&x.t!=="in").reduce((s,x)=>s+x.a,0);
+  let cells="";for(let i=0;i<first;i++)cells+=`<span></span>`;
+  for(let d=1;d<=dim;d++){const ds=lm+"-"+pad(d),t=dayTot(ds),pt=list.some(x=>x.d===ds&&x.p==="point"&&x.t!=="in"),inc=list.some(x=>x.d===ds&&x.t==="in");
+    cells+=`<button class="${ds===lday?"on":""} ${ds===TODAYS?"today":""}" data-a="lday" data-d="${ds}" aria-label="${d}日 ${t}円"><b>${d}</b><span class="num">${t?t.toLocaleString("ja-JP"):""}</span><i>${pt?`<em class="dot pt"></em>`:""}${inc?`<em class="dot in"></em>`:""}</i></button>`}
+  const dl=list.filter(x=>x.d===lday),mb=payBreak(list),db=payBreak(dl);
+  return `<section class="hero"><div class="wrap">
+    <div class="hsub">${lab(NOW)}の予算の残り</div>
+    <div class="big num ${bud-spent<0?"neg":""}">${yen(bud-spent)}</div>
+    <div class="hgrid"><div>予算<span class="num">${yen(bud)}</span></div><div>支払った額<span class="num">${yen(a.gross||spent)}</span></div><div>うちポイント<span class="num">${yen(a.pts||0)}</span></div></div>
+    <div class="inc"><label class="row" style="gap:6px"><input type="checkbox" data-a="ptog" ${S.pointFree?"checked":""}>ポイント払いを無料扱いにする</label></div>
+    <div class="hsub">${S.pointFree?"ポイントで払った分は支払った額に含めて表示し、予算の残りからは引きません。":"ポイントで払った分も予算の残りから引いています。"}</div>
+  </div></section>
+  <div class="wrap"><h2>支出・収入を記録</h2>
+  <form id="lform">
+    <div class="seg"><button type="button" class="${ltype==="out"?"on":""}" data-a="ltype" data-k="out">支出</button><button type="button" class="${ltype==="in"?"on":""}" data-a="ltype" data-k="in">収入</button></div>
+    <input id="la" class="amt" inputmode="numeric" placeholder="¥0" aria-label="金額" style="margin-top:10px">
+    <div id="lout" class="${ltype==="in"?"hide":""}">
+    <label class="l" style="margin-top:10px">支払方法</label>
+    <div class="chips" id="lpays">${Object.entries(PAY).map(([k,v])=>`<button type="button" class="${k===lpay?"on":""}" data-a="lpay" data-k="${k}">${v}</button>`).join("")}</div>
+    <label class="l" style="margin-top:10px">項目</label>
+    <div class="chips" id="lchips">${S.cats.map(c=>`<button type="button" class="${c===lcat?"on":""}" data-a="lcat" data-c="${esc(c)}">${esc(c)}${subsOf(c).length?" ▾":""}</button>`).join("")}</div>
+    <div id="lsubs">${subChips()}</div></div>
+    <div class="form" style="margin-top:10px"><div><label class="l" for="ld">日付</label><input id="ld" type="date" value="${ldate}"></div><div><label class="l" for="lm">メモ</label><input id="lm" placeholder="任意"></div>
+    <button class="btn full" type="submit">記録する</button></div></form>
+  <h2>今月の残り（親ジャンルごと）</h2>
+  ${rows.map(r=>{const sp=a.spend[r.c]||0,rest=r.val-sp,br=subBreak(NOW,r.c);return `<div class="cat"><div class="row" style="justify-content:space-between"><span class="name">${esc(r.c)}</span><span class="num ${rest<0?"neg":""}">残り ${yen(rest)}</span></div>
+    <div class="why">${yen(sp)} / 予算 ${yen(r.val)}${br?"<br>内訳："+br:""}</div><div class="meter"><i class="${rest<0?"over":""}" style="width:${r.val?Math.min(100,sp/r.val*100):sp?100:0}%"></i></div></div>`}).join("")}
+  <h2>カレンダー</h2>
+  <div class="mbar"><button class="ib" data-a="lprev" aria-label="前の月">‹</button><b>${lab(lm)}</b><button class="ib" data-a="lnext" aria-label="次の月">›</button></div>
+  <div class="pays"><span>現金 <b class="num">${yen(mb.cash)}</b></span><span>カード <b class="num">${yen(mb.card)}</b></span><span>ポイント <b class="num pt">${yen(mb.point)}</b></span></div>
+  <div class="cal" style="margin-top:10px">${"日月火水木金土".split("").map(w=>`<span class="wd">${w}</span>`).join("")}${cells}</div>
+  <p class="status"><em class="dot pt"></em> ポイント払いあり　<em class="dot in"></em> 収入あり　数字はその日の支払い合計</p>
+  <div class="card"><div class="row" style="justify-content:space-between"><b>${dlab(lday)}</b><b class="num">${yen(dayTot(lday))}</b></div>
+    <div class="why">現金 ${yen(db.cash)} ・ カード ${yen(db.card)} ・ ポイント ${yen(db.point)}</div>
+    ${dl.length?dl.map(x=>txItem(x)).join(""):`<div class="empty">この日の記録はありません。</div>`}</div>
+  <h2>記録を検索</h2>
+  <input id="sq" type="search" placeholder="メモ・項目・金額で検索（例：スーパー）" value="${esc(sq)}" aria-label="記録を検索">
+  <div class="chips" style="margin-top:8px">${Object.entries({all:"すべて",...PAY}).map(([k,v])=>`<button type="button" class="${k===spay?"on":""}" data-a="spay" data-k="${k}">${v}</button>`).join("")}</div>
+  <div id="sres">${searchHTML()}</div>
+  </div>`;
+}
+function searchHTML(){
+  const q=sq.trim().toLowerCase();if(!q&&spay==="all")return `<p class="status">キーワードか支払方法を選ぶと、すべての月から探します。</p>`;
+  const all=Object.values(TX).flat().filter(x=>(spay==="all"||(x.t!=="in"&&payOf(x)===spay))&&(!q||[x.m,x.c,x.s,String(x.a),x.t==="in"?"収入":""].some(v=>String(v||"").toLowerCase().includes(q)))).sort((a,b)=>a.d<b.d?1:-1);
+  const tot=all.filter(x=>x.t!=="in").reduce((s,x)=>s+x.a,0);
+  return `<div class="row" style="justify-content:space-between;margin-top:12px"><span>${all.length}件</span><span>支払い合計 <b class="num">${yen(tot)}</b></span></div>`+
+    (all.length?all.slice(0,60).map(x=>txItem(x,true)).join("")+(all.length>60?`<p class="status">新しい順に60件まで表示しています。</p>`:""):`<div class="empty">見つかりませんでした。</div>`);
+}
+/* ---------- 画面：予算 ---------- */
+function vBudget(){
+  const rows=alloc(bm),inc=incomeEst(bm),total=rows.reduce((a,r)=>a+r.val,0),left=inc-total,want=saveWant(bm);
+  const cand=S.plans.filter(p=>p.kind==="wish"&&!p.month&&!p.done&&p.amount<=left-want);
+  const bx=S.boxes.filter(b=>bm>=NOW&&bm<=boxDueM(b)&&boxNeed(b));
+  return `<section class="hero"><div class="wrap">
+    <div class="mbar"><button class="ib" data-a="bprev" aria-label="前の月">‹</button><b>${lab(bm)}の予算</b><button class="ib" data-a="bnext" aria-label="次の月">›</button></div>
+    <div class="hsub">収入 − 予算 ＝ 貯金に回せる額</div>
+    <div class="big num ${left<want?"neg":""}" id="hLeft">${yen(left)}</div>
+    <div class="hsub" id="hWant">${want?`貯金したい額 ${yen(want)} ・ ${left>=want?"余裕 "+yen(left-want):"あと "+yen(want-left)+" 足りない"}`:"貯金目標・貯金Boxを設定すると、足りるかどうか判定します"}</div>
+    <div class="hgrid"><div>収入見込み<span class="num" id="hInc">${yen(inc)}</span></div><div>予算合計<span class="num" id="hTot">${yen(total)}</span></div><div>貯金したい額<span class="num">${yen(want)}</span></div></div>
+    <div class="inc"><span>収入見込み</span><input class="money" inputmode="numeric" data-f="inc" value="${inc}" aria-label="収入見込み"><span>円</span></div>
+  </div></section>
+  <div class="wrap">
+    <ul class="tips">${tips(bm,rows,inc,total).map(([k,s])=>`<li class="${k}">${esc(s)}</li>`).join("")}</ul>
+    <h2>カテゴリごとの予算</h2>
+    ${rows.map(r=>{const why=[];if(r.fixed)why.push("固定費");else if(r.n)why.push(`過去${r.n}か月平均 ${yen(r.avg)}${r.seasonal?"・季節分を上乗せ":""}`);else why.push("実績なし");
+      r.items.forEach(p=>why.push(`${p.name} +${yen(p.amount)}`));
+      return `<div class="cat"><div class="h"><div><span class="name">${esc(r.c)}</span>${r.fixed?`<span class="chip">固定</span>`:""}${r.edited?`<span class="chip">調整済み</span>`:""}<div class="why">提案 <span class="num">${yen(r.sug)}</span>：${esc(why.join(" / "))}</div></div>
+      <input class="money" inputmode="numeric" data-f="alloc" data-c="${esc(r.c)}" value="${r.val}" aria-label="${esc(r.c)}の予算"></div>
+      <div class="meter"><i class="${r.val<r.sug?"over":""}" style="width:${r.sug?Math.min(100,r.val/r.sug*100):0}%"></i></div></div>`}).join("")}
+    <div class="row" style="margin-top:14px"><button class="btn ghost" data-a="reset">すべて提案額に戻す</button></div>
+    <p class="status">バーは提案額に対する予算の割合。赤は提案より少なく設定した項目です。</p>
+    <h2>この月の貯金</h2>
+    <div class="item"><div class="t">毎月の貯金目標</div><div class="num">${yen(S.goal)}</div></div>
+    ${bx.map(b=>`<div class="item"><div class="t">Box：${esc(b.name)}</div><div class="num">${yen(boxNeed(b))}</div><div class="meta">${dlab(b.due)}までに${yen(b.target)}</div></div>`).join("")}
+    ${cand.length?`<h2>この月に買えそうな欲しいもの</h2>${cand.map(p=>`<div class="item"><div class="t">${esc(p.name)} <span class="num">${yen(p.amount)}</span></div><button class="btn sm" data-a="buyhere" data-id="${p.id}">${lab2(bm)}に買う</button></div>`).join("")}`:""}
+  </div>`;
+}
+/* ---------- 画面：予定・貯金 ---------- */
+function vPlans(){
+  const wf=wishForecast(),jd=boxJudge(),months=[...new Set(S.plans.filter(p=>p.month).map(p=>p.month))].sort();
+  const wishes=S.plans.filter(p=>p.kind==="wish"&&!p.month);
+  const it=p=>`<div class="item ${p.done?"done":""}"><div class="t">${p.kind==="wish"?"♡ ":""}${esc(p.name)}</div><div class="num">${yen(p.amount)}</div>
+    <div class="meta">${esc(p.cat)}${p.kind==="wish"?" ・優先度"+"★".repeat(p.prio):""}${!p.month&&!p.done?` ・ 予測：${wf.out[p.id]?lab(wf.out[p.id])+"ごろ買えそう":"今のペースだと3年以内は難しい"}`:""}
+    <span class="row" style="margin-top:6px">${p.month?(p.kind==="wish"?`<button class="btn ghost sm" data-a="unsched" data-id="${p.id}">時期を外す</button>`:""):`<button class="btn ghost sm" data-a="sched" data-id="${p.id}">${lab2(wf.out[p.id]||bm)}に入れる</button>`}<button class="btn ghost sm" data-a="done" data-id="${p.id}">${p.done?"未完了に":"済"}</button><button class="btn ghost sm" data-a="del" data-id="${p.id}">削除</button></span></div></div>`;
+  return `<div class="wrap"><h2>貯金Box</h2>
+  <p class="status">「いつまでに・いくら」を登録すると、毎月いくら入れればいいかと、今の収支で間に合うかを判定します。</p>
+  ${S.boxes.length?S.boxes.slice().sort((a,b)=>a.due<b.due?-1:1).map(b=>{const j=jd[b.id];return `<div class="card"><div class="row" style="justify-content:space-between"><b>${esc(b.name)}</b><span class="num">${yen(b.saved)} / ${yen(b.target)}</span></div>
+    <div class="meter"><i style="width:${Math.min(100,b.saved/Math.max(1,b.target)*100)}%"></i></div>
+    <div class="why">${dlab(b.due)}まで（あと${boxMonths(b)}か月）・毎月 <span class="num">${yen(boxNeed(b))}</span></div>
+    <ul class="tips" style="margin-top:8px"><li class="${j.k}">${esc(j.t)}</li></ul>
+    <div class="row" style="margin-top:8px"><label class="l" for="bs${b.id}" style="margin:0">今の額</label><input id="bs${b.id}" class="money" inputmode="numeric" data-f="bsaved" data-id="${b.id}" value="${b.saved}" style="width:9em"><button class="btn ghost sm" data-a="bdel" data-id="${b.id}">削除</button></div></div>`}).join(""):`<div class="empty">まだありません。</div>`}
+  <form class="form card" id="bform"><div class="full"><label class="l" for="bn">目的</label><input id="bn" placeholder="例：3月の旅行" required></div>
+    <div><label class="l" for="bt">目標額</label><input id="bt" class="money" inputmode="numeric" required placeholder="0"></div>
+    <div><label class="l" for="bd">期限</label><input id="bd" type="date" required></div>
+    <div><label class="l" for="bv">今貯まっている額</label><input id="bv" class="money" inputmode="numeric" placeholder="0"></div>
+    <div style="align-self:end"><button class="btn" style="width:100%" type="submit">Boxを追加</button></div></form>
+  <h2>予定・欲しいものを追加</h2>
+  <div class="seg"><button class="${pkind==="plan"?"on":""}" data-a="kind" data-k="plan">予定の出費</button><button class="${pkind==="wish"?"on":""}" data-a="kind" data-k="wish">欲しいもの</button></div>
+  <form class="form" id="pform" style="margin-top:10px">
+    <div class="full"><label class="l" for="pn">内容</label><input id="pn" required placeholder="${pkind==="plan"?"例：忘年会、帰省の交通費":"例：ワイヤレスイヤホン"}"></div>
+    <div><label class="l" for="pa">金額</label><input id="pa" class="money" inputmode="numeric" required placeholder="0"></div>
+    <div><label class="l" for="pc">カテゴリ</label><select id="pc">${S.cats.map(c=>`<option>${esc(c)}</option>`).join("")}</select></div>
+    <div><label class="l" for="pm">${pkind==="plan"?"いつ":"買う月（未定なら空欄）"}</label><input id="pm" type="month" ${pkind==="plan"?`required value="${bm}"`:""}></div>
+    ${pkind==="wish"?`<div><label class="l" for="pp">優先度</label><select id="pp"><option value="3">★★★ 高</option><option value="2" selected>★★ 中</option><option value="1">★ 低</option></select></div>`:"<div></div>"}
+    <button class="btn full" type="submit">追加</button></form>
+  <h2>欲しいもの（時期未定）</h2>
+  ${wishes.length?wishes.map(it).join(""):`<div class="empty">時期未定で入れておくと、毎月の余りから「いつ買えそうか」を予測します。</div>`}
+  <p class="status">予測は「収入見込み − 予算 − 貯金したい額」の余りを優先度順に積み立てて計算（今の平均余り ${yen(wf.avg)}/月）。</p>
+  <h2>月ごとの予定</h2>
+  ${months.length?months.map(m=>`<div class="card"><b>${lab(m)}</b> <span class="num" style="float:right">${yen(S.plans.filter(p=>p.month===m).reduce((a,p)=>a+p.amount,0))}</span>${S.plans.filter(p=>p.month===m).map(it).join("")}</div>`).join(""):`<div class="empty">予定はまだありません。</div>`}
+  </div>`;
+}
+/* ---------- 画面：集計・設定 ---------- */
+function vSum(){
+  const a=actual(sm),r=S.records[sm]||{income:"",spend:{}},auto=a&&a.src==="tx",keys=dataMonths().reverse();
+  return `<div class="wrap"><h2>月の集計</h2>
+  <div class="mbar"><button class="ib" data-a="sprev" aria-label="前の月">‹</button><b>${lab(sm)}</b><button class="ib" data-a="snext" aria-label="次の月">›</button></div>
+  <p class="status">${auto?"記録タブの記録から自動で集計しています。":"記録がない月は、らくな家計簿の月の合計を手で入れておけます（過去の傾向に使われます）。"}</p>
+  <div class="cat"><div class="h"><span class="name">収入（手取り）</span>${auto?`<span class="num" style="text-align:right">${yen(a.income)}</span>`:`<input class="money" inputmode="numeric" data-f="rinc" value="${r.income??""}" placeholder="0">`}</div></div>
+  ${S.cats.map(c=>`<div class="cat"><div class="h"><span class="name">${esc(c)}</span>${auto?`<span class="num" style="text-align:right">${yen(a.spend[c]||0)}</span>`:`<input class="money" inputmode="numeric" data-f="rsp" data-c="${esc(c)}" value="${r.spend?.[c]??""}" placeholder="0">`}</div>${auto&&subBreak(sm,c)?`<div class="why">${subBreak(sm,c)}</div>`:""}</div>`).join("")}
+  <div class="row" style="margin-top:12px"><span>支出合計 <b class="num" id="rTot">${yen(sumv((a||r).spend))}</b></span>${auto&&a.pts?`<span class="status">ポイント払い ${yen(a.pts)}${S.pointFree?"は無料扱いで合計に含めていません":"を含みます"}</span>`:""}${!auto&&S.records[sm]?`<button class="btn ghost sm" data-a="rdel">この月の手入力を消す</button>`:""}</div>
+  <h2>月ごとの推移</h2>
+  ${keys.length?keys.map(k=>{const x=actual(k),sp=sumv(x.spend);return `<div class="item"><div class="t">${lab(k)}${x.src==="tx"?`<span class="chip">記録</span>`:""}</div><div class="num">${yen(sp)}</div><div class="meta">収入 ${yen(x.income)} ・ 差額 ${yen(x.income-sp)}</div></div>`}).join(""):`<div class="empty">まだありません。</div>`}
+  <h2>設定</h2>
+  <div class="card"><label class="l" for="goal">毎月の貯金目標（Boxとは別に、毎月貯めたい額）</label><input id="goal" class="money" inputmode="numeric" data-f="goal" value="${S.goal||""}" placeholder="0"></div>
+  <div class="card"><b>項目（カテゴリ）</b><p class="status" style="margin:4px 0 0">予算は親ジャンル単位で決め、記録は子ジャンルまで付けられます。子ジャンルのチップを2回押すと削除。「固定費」にチェックすると、毎月その金額で提案します。外すと過去の平均から提案します。</p>
+  ${S.cats.map((c,i)=>{const f=S.fixed[c]!=null;return `<div class="item"><div class="t">${esc(c)}</div><button class="btn ghost sm" data-a="cdel" data-i="${i}">削除</button>
+    <div class="meta"><div class="chips">${subsOf(c).map(n=>`<button type="button" class="sub" data-a="sdel" data-p="${esc(c)}" data-c="${esc(n)}" aria-label="${esc(n)}を削除">${esc(n)} ×</button>`).join("")}</div>
+    <form class="row sform" data-p="${esc(c)}" style="margin-top:6px"><input placeholder="子ジャンルを追加（例：メイク）" style="flex:1"><button class="btn ghost sm" type="submit">＋子ジャンル</button></form>
+    ${mergeAsk&&mergeAsk.p===c?`<p class="tipnote">「${esc(mergeAsk.n)}」は今あるジャンルです。もう一度「＋子ジャンル」を押すと、過去の記録・予定・予算ごと「${esc(c)}」の子ジャンルに移します。</p>`:""}</div>
+    <div class="meta row"><label class="row" style="gap:6px"><input type="checkbox" data-a="fixtog" data-c="${esc(c)}" ${f?"checked":""}>固定費</label>${f?`<input class="money" inputmode="numeric" data-f="fixamt" data-c="${esc(c)}" value="${S.fixed[c]}" style="width:9em" aria-label="${esc(c)}の毎月の金額"><span>円/月</span>`:""}</div></div>`}).join("")}
+  <form class="row" id="cform" style="margin-top:10px"><input id="cn" placeholder="新しい項目" style="flex:1"><button class="btn sm" type="submit">追加</button></form></div>
+  <div class="card" id="backup"><b>バックアップ・移行</b><p class="status" style="margin:4px 0 8px">データはこのスマホの中だけに保存されています。機種変更やブラウザのデータ削除に備えて、ときどきバックアップを保存してください。${lastBk()?"最後のバックアップ："+esc(lastBk()):"まだバックアップしていません。"}</p>
+  <div class="row"><button class="btn sm" data-a="bkdl">バックアップを保存</button><label class="btn ghost sm" style="display:inline-flex;align-items:center">ファイルから復元<input type="file" id="bkfile" accept=".json,application/json" class="hide"></label></div>
+  <label class="l" for="bktext" style="margin-top:12px">Claude版から移す：Claude版の「全データをコピー」で写した文字を貼り付け</label>
+  <textarea id="bktext" rows="3" placeholder="ここに貼り付け"></textarea>
+  <button class="btn sm" data-a="bkpaste" style="margin-top:8px">貼り付けたデータで復元</button></div>
+  </div>`;
+}
+const TABS={log:vLog,budget:vBudget,plans:vPlans,sum:vSum};
+let tab="log";
+function render(){
+  tab=TABS[location.hash.slice(1)]?location.hash.slice(1):"log";
+  document.querySelectorAll("nav.tabs a").forEach(a=>a.classList.toggle("on",a.dataset.t===tab));
+  $("#view").innerHTML=TABS[tab]();
+  $("#banner").innerHTML=demo?`<div class="banner">サンプルデータを表示中（保存されません）<button data-a="real">自分のデータで始める</button></div>`:
+    (!dataMonths().length&&!S.plans.length&&!S.boxes.length?`<div class="banner">まだデータがありません<button data-a="demo">サンプルで試す</button></div>`:bkOld()?`<div class="banner">1か月以上バックアップしていません<button data-a="gobk">バックアップへ</button></div>`:"");
+}
+
+/* ---------- 保存（この端末の中） ---------- */
+function save(){if(demo)return;clearTimeout(timer);timer=setTimeout(flush,300)}
+function flush(){
+  try{localStorage.setItem("budgetnote",JSON.stringify(S));localStorage.setItem("budgetnote_tx",JSON.stringify(TX));$("#status").textContent="この端末に保存済み"}
+  catch(e){$("#status").textContent="保存できませんでした（容量不足の可能性）"}
+}
+addEventListener("pagehide",()=>{if(timer){clearTimeout(timer);flush()}});
+document.addEventListener("visibilitychange",()=>{if(document.hidden&&timer){clearTimeout(timer);flush()}});
+const bkOld=()=>{try{const t=+localStorage.getItem("budgetnote_bk");return !t||Date.now()-t>30*864e5}catch(e){return false}};
+const lastBk=()=>{try{const t=localStorage.getItem("budgetnote_bk");return t?new Date(+t).toLocaleDateString("ja-JP"):""}catch(e){return""}};
+function restore(o){if(!o||o.app!=="budgetnote"||!o.S)throw 0;load(o.S);TX=o.TX&&typeof o.TX==="object"?JSON.parse(JSON.stringify(o.TX)):{};demo=false;flush();render();toast("復元しました")}
+function load(d){d=JSON.parse(JSON.stringify(d||{}));const b=blank();S={...b,...d};
+  if(!Array.isArray(S.cats))S.cats=b.cats;if(!Array.isArray(S.plans))S.plans=[];if(!Array.isArray(S.boxes))S.boxes=[];if(!S.fixed||typeof S.fixed!=="object")S.fixed={};if(!S.subs||typeof S.subs!=="object")S.subs={}}
+function mergeInto(o,p){
+  for(const m in TX){let ch=false;TX[m].forEach(x=>{if(x.t!=="in"&&x.c===o){x.c=p;x.s=o;ch=true}});if(ch)dirtyM.add(m)}
+  for(const m in S.records){const sp=S.records[m].spend;if(sp&&sp[o]!=null){sp[p]=(sp[p]||0)+sp[o];delete sp[o]}}
+  for(const m in S.budgets){const al=S.budgets[m].alloc;if(al&&al[o]!=null){al[p]=(al[p]||0)+al[o];delete al[o]}}
+  S.plans.forEach(x=>{if(x.cat===o)x.cat=p});
+  delete S.fixed[o];S.cats=S.cats.filter(x=>x!==o);(S.subs[p]??=[]).push(o);if(lcat===o)lcat=p;save();
+}
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+
+/* ---------- 操作 ---------- */
+document.addEventListener("click",e=>{
+  const b=e.target.closest("[data-a]");if(!b)return;const a=b.dataset.a,id=b.dataset.id,p=S.plans.find(x=>x.id===id);
+  const nav={bprev:()=>bm=addM(bm,-1),bnext:()=>bm=addM(bm,1),sprev:()=>sm=addM(sm,-1),snext:()=>sm=addM(sm,1),lprev:()=>lm=addM(lm,-1),lnext:()=>lm=addM(lm,1)};
+  if(nav[a]){nav[a]();render();return}
+  if(a==="kind"){pkind=b.dataset.k;render()}
+  if(a==="ltype"){ltype=b.dataset.k;b.parentNode.querySelectorAll("button").forEach(x=>x.classList.toggle("on",x===b));$("#lout").classList.toggle("hide",ltype==="in")}
+  if(a==="lpay"){lpay=b.dataset.k;$("#lpays").querySelectorAll("button").forEach(x=>x.classList.toggle("on",x===b))}
+  if(a==="lday"){lday=b.dataset.d;ldate=lday;render()}
+  if(a==="spay"){spay=b.dataset.k;b.parentNode.querySelectorAll("button").forEach(x=>x.classList.toggle("on",x===b));$("#sres").innerHTML=searchHTML()}
+  if(a==="ptog"){S.pointFree=b.checked;save();render()}
+  if(a==="lcat"){lcat=b.dataset.c;lsub="";$("#lchips").querySelectorAll("button").forEach(x=>x.classList.toggle("on",x===b));$("#lsubs").innerHTML=subChips()}
+  if(a==="lsub"){lsub=b.dataset.c;$("#lsubs").querySelectorAll("button").forEach(x=>x.classList.toggle("on",x===b))}
+  if(a==="sdel"){const c=b.dataset.p,n=b.dataset.c;if(b.dataset.sure){S.subs[c]=subsOf(c).filter(x=>x!==n);save();render()}else{b.dataset.sure=1;b.textContent=n+" を削除"}}
+  if(a==="txdel"){for(const m in TX){const i=TX[m].findIndex(x=>x.id===id);if(i>=0){TX[m].splice(i,1);save(m);render();toast("削除しました");break}}}
+  if(a==="reset"){if(S.budgets[bm])delete S.budgets[bm].alloc;save();render();toast("提案額に戻しました")}
+  if(a==="buyhere"&&p){p.month=bm;save();render();toast(lab2(bm)+"の予定に入れました")}
+  if(a==="sched"&&p){p.month=wishForecast().out[p.id]||bm;save();render()}
+  if(a==="unsched"&&p){p.month="";save();render()}
+  if(a==="done"&&p){p.done=!p.done;save();render()}
+  const sure=f=>{if(b.dataset.sure)f();else{b.dataset.sure=1;b.textContent="本当に削除"}};
+  if(a==="del"&&p)sure(()=>{S.plans=S.plans.filter(x=>x!==p);save();render()});
+  if(a==="bdel")sure(()=>{S.boxes=S.boxes.filter(x=>x.id!==id);save();render()});
+  if(a==="rdel")sure(()=>{delete S.records[sm];save();render()});
+  if(a==="cdel")sure(()=>{const c=S.cats[+b.dataset.i];S.cats.splice(+b.dataset.i,1);delete S.fixed[c];delete S.subs[c];save();render()});
+  if(a==="fixtog"){const c=b.dataset.c;if(b.checked){const s=suggest(addM(NOW,1)).find(x=>x.c===c);S.fixed[c]=s?ceil500(s.avg):0}else delete S.fixed[c];save();render()}
+  if(a==="bkdl"){const blob=new Blob([JSON.stringify({app:"budgetnote",v:1,at:new Date().toISOString(),S,TX})],{type:"application/json"}),u=URL.createObjectURL(blob),l=document.createElement("a");
+    l.href=u;l.download="budgetnote-backup-"+TODAYS+".json";document.body.appendChild(l);l.click();l.remove();setTimeout(()=>URL.revokeObjectURL(u),2000);
+    try{localStorage.setItem("budgetnote_bk",Date.now())}catch(e){}toast("バックアップを保存しました");setTimeout(render,300)}
+  if(a==="bkpaste"){try{restore(JSON.parse($("#bktext").value.trim()))}catch(e){toast("データを読み取れませんでした")}}
+  if(a==="gobk"){location.hash="sum";setTimeout(()=>$("#backup")?.scrollIntoView(),50)}
+  if(a==="demo"){demo=true;sampleData();render()}
+  if(a==="real"){demo=false;S=blank();TX={};loadLocal();render()}
+});
+document.addEventListener("input",e=>{
+  if(e.target.id==="sq"){sq=e.target.value;$("#sres").innerHTML=searchHTML();return}
+  const f=e.target.dataset.f;if(!f)return;const v=pn(e.target.value),c=e.target.dataset.c;
+  if(f==="inc")(S.budgets[bm]??={}).income=v;
+  if(f==="alloc"){const B=(S.budgets[bm]??={});(B.alloc??=Object.fromEntries(suggest(bm).map(s=>[s.c,s.sug])))[c]=v}
+  if(f==="rinc"||f==="rsp"){const R=(S.records[sm]??={income:0,spend:{}});if(f==="rinc")R.income=v;else{R.spend??={};R.spend[c]=v}$("#rTot").textContent=yen(sumv(R.spend))}
+  if(f==="goal")S.goal=v;
+  if(f==="fixamt")S.fixed[c]=v;
+  if(f==="bsaved"){const x=S.boxes.find(y=>y.id===e.target.dataset.id);if(x)x.saved=v}
+  if(tab==="budget"){const inc=incomeEst(bm),tot=budgetTotal(bm),want=saveWant(bm);
+    $("#hInc").textContent=yen(inc);$("#hTot").textContent=yen(tot);const L=$("#hLeft");L.textContent=yen(inc-tot);L.classList.toggle("neg",inc-tot<want)}
+  save();
+});
+document.addEventListener("change",e=>{if(e.target.id==="bkfile"&&e.target.files[0]){e.target.files[0].text().then(t=>restore(JSON.parse(t))).catch(()=>toast("ファイルを読み取れませんでした"));return}
+  const f=e.target.dataset.f;if(f&&!["rinc","rsp","fixamt","goal"].includes(f))render()});
+document.addEventListener("submit",e=>{
+  e.preventDefault();const id=e.target.id;
+  if(id==="lform"){const am=pn($("#la").value),d=$("#ld").value||TODAYS;if(!am){toast("金額を入れてください");$("#la").focus();return}
+    const m=d.slice(0,7);const o={id:uid(),d,a:am,c:ltype==="in"?"収入":lcat,m:$("#lm").value.trim(),t:ltype};if(ltype!=="in"){o.p=lpay;if(lsub&&subsOf(lcat).includes(lsub))o.s=lsub}(TX[m]??=[]).push(o);ldate=d;lm=m;lday=d;
+    save(m);render();toast((ltype==="in"?"収入":lcat+(o.s?"›"+o.s:"")+"（"+PAY[lpay]+"）")+" "+yen(am)+" を記録しました")}
+  if(id==="pform"){const n=$("#pn").value.trim(),am=pn($("#pa").value);if(!n||!am){toast("内容と金額を入れてください");return}
+    S.plans.push({id:uid(),name:n,amount:am,kind:pkind,month:$("#pm").value||"",cat:$("#pc").value,prio:pkind==="wish"?+$("#pp").value:2,done:false});save();render();toast("追加しました")}
+  if(id==="bform"){const n=$("#bn").value.trim(),t=pn($("#bt").value),d=$("#bd").value;if(!n||!t||!d){toast("目的・目標額・期限を入れてください");return}
+    S.boxes.push({id:uid(),name:n,target:t,saved:pn($("#bv").value),due:d});save();render();toast("Boxを追加しました")}
+  if(e.target.classList.contains("sform")){const c=e.target.dataset.p,inp=e.target.querySelector("input"),n=inp.value.trim();if(!n)return;
+    if(subsOf(c).includes(n)){toast("すでにあります");return}
+    if(S.cats.includes(n)&&n!==c){if(subsOf(n).length){toast("「"+n+"」には子ジャンルがあるので移せません");return}
+      if(!mergeAsk||mergeAsk.p!==c||mergeAsk.n!==n){mergeAsk={p:c,n};render();const f=[...document.querySelectorAll(".sform")].find(x=>x.dataset.p===c);if(f)f.querySelector("input").value=n;return}
+      mergeInto(n,c);mergeAsk=null;render();toast("「"+n+"」を「"+c+"」の子ジャンルに移しました");return}
+    (S.subs[c]??=[]).push(n);mergeAsk=null;save();render();toast("「"+c+"」に「"+n+"」を追加しました")}
+  if(id==="cform"){const n=$("#cn").value.trim();if(n&&!S.cats.includes(n)){S.cats.push(n);save();render()}}
+});
+addEventListener("hashchange",render);
+
+/* ---------- サンプル ---------- */
+function sampleData(){
+  S=blank();TX={};
+  const base={"食費":32000,"日用品":6000,"交通費":8000,"交際費":12000,"趣味・娯楽":10000,"衣服・美容":7000,"通信費":5500,"住居・光熱費":58000,"その他":4000};
+  for(let i=6;i>=2;i--){const m=addM(NOW,-i),sp={};Object.entries(base).forEach(([c,v],j)=>sp[c]=Math.round(v*(0.85+((i*7+j*3)%10)/30)/100)*100);S.records[m]={income:185000,spend:sp}}
+  S.records[addM(NOW,-11)]={income:180000,spend:{...base,"交際費":24000,"食費":38000}};
+  const prev=addM(NOW,-1),cur=NOW,mk=(m,day,c,a,memo,t="out",p)=>(TX[m]??=[]).push({id:uid(),d:m+"-"+pad(day),a,c,m:memo,t,...(t==="in"?{}:{p:p||(a>=5000?"card":["cash","card","cash","point"][day%4])})});
+  [[prev,cur]].flat().forEach((m,k)=>{const days=k?Math.min(TODAY.getDate(),28):28;
+    mk(m,25,"収入",185000,"バイト代","in");mk(m,Math.min(days,1),"住居・光熱費",58000,"家賃・光熱費");mk(m,Math.min(days,3),"通信費",5500,"スマホ");
+    for(let d=2;d<=days;d+=3){mk(m,d,"食費",2600+((d*37)%9)*150,d%2?"スーパー":"昼ごはん");const z=TX[m][TX[m].length-1];z.s=d%2?"自炊":"外食"}
+    mk(m,Math.min(days,8),"交際費",4500,"飲み会");mk(m,Math.min(days,12),"日用品",1800,"ドラッグストア");mk(m,Math.min(days,15),"趣味・娯楽",3200,"映画");
+    mk(m,Math.min(days,18),"交通費",3000,"チャージ");mk(m,Math.min(days,20),"衣服・美容",4400,"美容院");mk(m,Math.min(days,22),"交際費",6000,"誕生日プレゼント")});
+  S.subs={"食費":["自炊","外食"]};S.goal=10000;S.fixed={"住居・光熱費":58000,"通信費":5500};
+  S.boxes=[{id:"b1",name:"3月の旅行",target:40000,saved:12000,due:addM(NOW,4)+"-20"},{id:"b2",name:"新しいPC",target:120000,saved:30000,due:addM(NOW,8)+"-01"}];
+  S.plans=[{id:"s1",name:"忘年会",amount:5000,kind:"plan",month:addM(NOW,1),cat:"交際費",prio:2,done:false},
+    {id:"s2",name:"帰省の新幹線",amount:14000,kind:"plan",month:addM(NOW,1),cat:"交通費",prio:2,done:false},
+    {id:"s3",name:"ワイヤレスイヤホン",amount:18000,kind:"wish",month:"",cat:"趣味・娯楽",prio:3,done:false}];
+}
+
+/* ---------- 起動 ---------- */
+function loadLocal(){try{const c=localStorage.getItem("budgetnote");if(c)load(JSON.parse(c));const t=localStorage.getItem("budgetnote_tx");if(t)TX=JSON.parse(t)||{}}catch(e){}}
+loadLocal();render();$("#status").textContent="この端末に保存";
+if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().catch(()=>{});
+if("serviceWorker" in navigator&&location.protocol==="https:")navigator.serviceWorker.register("sw.js").catch(()=>{});
+}
+</script>
+</body>
+</html>
